@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="576" viewBox="0 0 1200 576" role="img" aria-labelledby="title desc">
+  <title id="title">手机发起测试，工作站执行，手机收到进度和结果</title>
+  <desc id="desc">流程示意，非录屏。手机请 Codex 运行随行的测试，Windows 端执行 test.ps1，手机上逐步出现回复。输出节选自本地模拟测试，发送与回复、桌面排队和启动检查均通过。</desc>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".5"><stop stop-color="#0a1927"/><stop offset="1" stop-color="#10433f"/></linearGradient>
+    <linearGradient id="wire"><stop stop-color="#499b99"/><stop offset="1" stop-color="#9effde"/></linearGradient>
+    <g id="ok"><circle r="13" fill="#214b43"/><path d="M-6 0l4 4 8-9" fill="none" stroke="#8cf4d3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+    <style>
+      .live {opacity:0}
+      @media (prefers-reduced-motion: no-preference) {
+        .step {animation:appear 12s ease-in-out infinite both}
+        .cmd {animation-name:command}
+        .one {animation-name:one}
+        .two {animation-name:two}
+        .three {animation-name:three}
+        .answer {animation-name:answer}
+        .live {animation:live 12s linear infinite}
+        .out {animation:out 12s ease-in-out infinite}
+        .back {animation:back 12s ease-in-out infinite}
+        @keyframes appear {0%,5%,100%{opacity:0} 9%,96%{opacity:1}}
+        @keyframes command {0%,16%,100%{opacity:0} 20%,96%{opacity:1}}
+        @keyframes one {0%,30%,100%{opacity:0} 34%,96%{opacity:1}}
+        @keyframes two {0%,41%,100%{opacity:0} 45%,96%{opacity:1}}
+        @keyframes three {0%,53%,100%{opacity:0} 57%,96%{opacity:1}}
+        @keyframes answer {0%,64%,100%{opacity:0} 68%,96%{opacity:1}}
+        @keyframes live {0%,19%,52%,100%{opacity:0} 21%,50%{opacity:1}}
+        @keyframes out {0%,8%{opacity:0;transform:translateX(0)} 10%,15%{opacity:1} 18%,100%{opacity:0;transform:translateX(118px)}}
+        @keyframes back {0%,23%{opacity:0;transform:translateX(0)} 25%,30%{opacity:1} 33%,55%{opacity:0;transform:translateX(-118px)} 56%{opacity:0;transform:translateX(0)} 58%,63%{opacity:1} 66%,100%{opacity:0;transform:translateX(-118px)}}
+      }
+    </style>
+  </defs>
+  <rect width="1200" height="576" rx="28" fill="url(#sky)"/>
+  <path d="M0 519L166 447 344 505 562 389 847 527 1062 417 1200 459V548Q1200 576 1172 576H28Q0 576 0 548Z" fill="#50baaa" opacity=".08"/>
+  <g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#edf9f6">
+    <text x="53" y="66" font-size="32" font-weight="700">手机发任务<tspan dx="24" fill="#76e5c9">→</tspan><tspan dx="24">电脑跑测试</tspan><tspan dx="24" fill="#76e5c9">→</tspan><tspan dx="24">回到手机看结果</tspan></text>
+    <rect x="969" y="30" width="175" height="49" rx="24.5" stroke="#49827c" fill="#133634"/>
+    <text x="1056" y="62" text-anchor="middle" font-size="23" fill="#9cf7dc">流程示意</text>
+    <!-- Mobile conversation -->
+    <g transform="translate(52 105)">
+      <rect width="442" height="408" rx="35" fill="#12191e" stroke="#568080" stroke-width="2"/>
+      <path d="M1 66H441" stroke="#313e45"/>
+      <rect x="25" y="22" width="25" height="23" rx="5" fill="none" stroke="#a3bbb9" stroke-width="2"/><path d="M33 22v22" stroke="#a3bbb9" stroke-width="2"/>
+      <text x="68" y="43" font-size="25" font-weight="600">随行 · 测试项目</text>
+      <g class="step"><rect x="112" y="90" width="305" height="58" rx="23" fill="#1e443d"/><text x="136" y="128" font-size="25">帮我跑一遍本地测试。</text></g>
+      <g class="step cmd">
+        <path d="M29 182l8 7-8 7m12 0h9" fill="none" stroke="#81e7ce" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+        <text x="62" y="197" font-size="22" font-weight="600" fill="#a8dcd2">Codex</text>
+      </g>
+      <text class="step one" x="28" y="244" font-size="25">我已启动本地测试。</text>
+      <text class="step answer" x="28" y="288" font-size="25" font-weight="600" fill="#8bf2cd">收发和排队的测试都通过了。</text>
+      <rect x="23" y="324" width="396" height="62" rx="31" fill="#232c30" stroke="#384448"/>
+      <text x="49" y="364" font-size="22" fill="#acbbb9">给 Codex 发消息</text>
+      <circle cx="386" cy="355" r="24" fill="#91e3ce"/><path d="M386 365v-20m-9 9 9-9 9 9" fill="none" stroke="#082e29" stroke-width="3"/>
+    </g>
+    <!-- The two rails stay visible when animation is disabled. -->
+    <g fill="none" stroke="url(#wire)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M507 226h118l-11-9m11 9-11 9"/><path d="M625 371H507l11-9m-11 9 11 9"/>
+    </g>
+    <circle class="out" cx="507" cy="226" r="6" fill="#a1ffdf"/><circle class="back" cx="625" cy="371" r="6" fill="#a1ffdf"/>
+    <g font-size="22" fill="#a1dfd6" text-anchor="middle"><text x="566" y="203">发送</text><text x="566" y="409">回复</text></g>
+    <!-- Excerpts of the local test suite, not a live terminal. -->
+    <g transform="translate(638 133)">
+      <rect width="509" height="350" rx="20" fill="#0b151d" stroke="#4b7778" stroke-width="2"/>
+      <text x="25" y="45" font-size="25" font-weight="600">Codex<tspan fill="#95b0b8" font-size="22" dx="13">/　Windows</tspan></text>
+      <text class="live" x="483" y="44" text-anchor="end" font-size="21" fill="#f8cf83">运行中…</text>
+      <g class="step three"><use href="#ok" x="395" y="36"/><text x="420" y="44" font-size="21" fill="#8bf2cd">通过</text></g>
+      <path d="M0 68H509" stroke="#294149"/>
+      <g font-family="Consolas, Liberation Mono, monospace" font-size="24">
+        <text class="step cmd" x="23" y="124"><tspan fill="#81e7ce">&gt; </tspan>pwsh -File ./test.ps1</text>
+        <g class="step one"><text x="23" y="188"><tspan fill="#81e7ce">PASS</tspan>  send &amp; reply</text></g>
+        <g class="step two"><text x="23" y="242"><tspan fill="#81e7ce">PASS</tspan>  desktop queue gates</text></g>
+        <g class="step three"><text x="23" y="296"><tspan fill="#81e7ce">PASS</tspan>  isolated CLI setup</text></g>
+      </g>
+    </g>
+    <text x="600" y="554" text-anchor="middle" font-size="21" fill="#b0cfcc">本地模拟测试输出节选　·　对话为示例，非双端录屏</text>
+  </g>
+</svg>

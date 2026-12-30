@@ -14,7 +14,7 @@ $env:CODEX_ALLOWED_ORIGINS=$env:CODEX_TRUSTED_PROXY_IPS=''
 # A generated 1x1 test image, not a device QR code.
 [IO.File]::WriteAllBytes("$env:TEMP/pixel.png", [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='))
 New-Item -ItemType Directory -Force tests\classes |out-null
-& "$j\javac.exe" -encoding UTF-8 -cp 'tests/*;lib/*' -d tests\classes tests\QrTest.java tests\Test.java tests\ControlsTest.java src\Controls.java tests\DeliveryTest.java tests\Integration.java src\Model.java src\Delivery.java src\Wire.java tests\StoreTest.java src\Store.java tests\ReadingTest.java src\Reading.java
+& "$j\javac.exe" -encoding UTF-8 -cp 'tests/*;lib/*' -d tests\classes tests\QrTest.java tests\Test.java tests\ControlsTest.java src\Controls.java tests\DeliveryTest.java tests\Integration.java src\Model.java src\Delivery.java src\Wire.java tests\StoreTest.java src\Store.java src\PhotoQueue.java tests\ReadingTest.java src\Reading.java
 if($LASTEXITCODE){throw 'test compile failed'}
 & "$j\java.exe" -ea -cp 'tests/classes;tests/*;lib/*' org.suixing.pocket.Test
 if($LASTEXITCODE){throw 'test failed'}

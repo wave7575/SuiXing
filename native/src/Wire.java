@@ -26,7 +26,7 @@ final class Wire {
    opt.auth=Collections.singletonMap("deviceToken",device);opt.transports=new String[]{"websocket"};
    opt.callFactory=client;opt.webSocketFactory=client;opt.extraHeaders=new HashMap<>();
    opt.extraHeaders.put("Cookie",Collections.singletonList(cookie));opt.extraHeaders.put("Origin",Collections.singletonList(origin));
-   opt.extraHeaders.put("User-Agent",Collections.singletonList("Suixing/2.1-beta4 Android"));
+   opt.extraHeaders.put("User-Agent",Collections.singletonList("Suixing/2.1-beta5 Android"));
    Socket s=IO.socket(URI.create(origin),opt);socket=s;
    s.on("agent:event",a->{if(a.length>0&&a[0] instanceof JSONObject)event.accept((JSONObject)a[0]);});
    s.on(Socket.EVENT_DISCONNECT,a->dropped.run());s.on(Socket.EVENT_CONNECT_ERROR,a->dropped.run());s.connect();

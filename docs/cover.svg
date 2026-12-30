@@ -1,33 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="404" viewBox="0 0 1080 404" role="img" aria-labelledby="t d">
-  <title id="t">随行 · Suixing</title>
-  <desc id="d">界面示意：从手机查看电脑项目中的对话、表格与任务结果。全部为虚构示例。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="430" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+  <title id="title">随行 Suixing · 随时随地，与你的工作站对话。</title>
+  <desc id="desc">一架薄荷绿色的纸飞机从终端出发，掠过山脊。随行连接 Android 手机和 Windows 电脑。</desc>
   <defs>
-    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#10232c"/><stop offset="1" stop-color="#154039"/></linearGradient>
-    <pattern id="mesh" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="1.1" fill="#91e5ce" opacity=".19"/></pattern>
+    <linearGradient id="sky" x2="1" y2=".3"><stop stop-color="#0b1722"/><stop offset="1" stop-color="#113c43"/></linearGradient>
+    <radialGradient id="light" cx=".8" cy=".6" r=".51"><stop stop-color="#2abda1" stop-opacity=".46"/><stop offset="1" stop-color="#17796e" stop-opacity="0"/></radialGradient>
+    <linearGradient id="ridge" x2=".8" y2=".45"><stop stop-color="#183b45" stop-opacity="0"/><stop offset="1" stop-color="#347d77"/></linearGradient>
+    <linearGradient id="wing" x2=".38" y2="1"><stop stop-color="#fbfffa"/><stop offset="1" stop-color="#68f1ce"/></linearGradient>
+    <linearGradient id="fold" x2=".3" y2="1"><stop stop-color="#8cf9e4"/><stop offset="1" stop-color="#2ab799"/></linearGradient>
+    <clipPath id="border"><rect width="1200" height="430" rx="28"/></clipPath>
   </defs>
-  <rect width="1080" height="404" rx="25" fill="url(#bg)"/>
-  <path d="M460 0H1080V404H460Z" fill="url(#mesh)"/>
-  <g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
-    <rect x="60" y="65" width="72" height="72" rx="18" fill="#193943" stroke="#477770"/>
-    <path d="M80 90L92 101L80 113M99 113H112" stroke="#66e2c2" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M107 80Q108 88 116 89Q108 90 107 98Q106 90 98 89Q106 88 107 80" fill="white"/>
-    <text x="58" y="214" font-size="57" font-weight="700" fill="#f4fbf8">随行<tspan dx="20" font-size="42" fill="#8ce4cd">Suixing</tspan></text>
-    <text x="61" y="269" font-size="25" fill="#e0f6ed">在手机上，接着电脑里的项目聊。</text>
-    <text x="62" y="335" fill="#91c7bf" font-size="16" letter-spacing="2">ANDROID　 /　 WINDOWS　 /　 BETA</text>
-    <rect x="608" y="28" width="394" height="455" rx="34" fill="#0c2027"/>
-    <rect x="616" y="36" width="378" height="450" rx="26" fill="#fafdfc"/>
-    <path d="M641 70h17m-17 6h12" stroke="#304646" stroke-linecap="round" stroke-width="2.5"/>
-    <text x="674" y="79" fill="#172a2b" font-size="18" font-weight="600">整理实验结果</text>
-    <circle cx="907" cy="72" r="4" fill="#17846c"/><text x="918" y="77" font-size="13" fill="#117262">已连接</text>
-    <path d="M616 99H994" stroke="#dfebe7"/>
-    <rect x="705" y="122" width="263" height="45" rx="17" fill="#dcf5ed"/>
-    <text x="721" y="151" font-size="16" fill="#164b42">两组实验，哪一组的用时更短？</text>
-    <g font-size="16" fill="#213839"><text x="642" y="211">B 组用时更短，比 A 组少了 2 秒。</text>
-      <rect x="642" y="236" width="326" height="38" rx="5" fill="#ecf3f1"/>
-      <path d="M642 274H968M642 314H968M642 354H968" stroke="#d6e4df"/>
-      <g font-weight="600"><text x="658" y="261">组别</text><text x="809" y="261">平均用时</text></g>
-      <text x="658" y="300">A</text><text x="809" y="300">8 s</text><text x="658" y="340">B</text><text x="809" y="340">6 s</text>
+  <g clip-path="url(#border)">
+    <rect width="1200" height="430" fill="url(#sky)"/>
+    <rect width="1200" height="430" fill="url(#light)"/>
+    <g fill="none" stroke="#79f9d9" opacity=".13">
+      <circle cx="962" cy="180" r="165"/><circle cx="962" cy="180" r="220"/><circle cx="962" cy="180" r="275"/>
     </g>
-    <text x="644" y="384" font-size="13" fill="#607d77">界面示意 · 示例数据</text>
+    <g fill="#b3ffe9"><circle cx="835" cy="63" r="3"/><circle cx="741" cy="145" r="2"/><circle cx="1151" cy="109" r="2"/><circle cx="1070" cy="248" r="3"/>
+      <path d="M785 94q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12M1133 171q1 15 16 16-15 1-16 16-1-15-16-16 15-1 16-16"/>
+    </g>
+    <path d="M420 430L735 296 790 318 935 248 1017 292 1091 259 1117 266 1200 224V430Z" fill="url(#ridge)"/>
+    <path d="M540 430L786 344 883 365 1060 291 1083 303 1167 281 1200 288V430Z" fill="#17515a"/>
+    <path d="M470 430L760 384 854 403 1017 336 1090 354 1200 310V430Z" fill="#103741"/>
+    <path d="M806 430L978 382 1040 401 1200 354V430Z" fill="#0b252f"/>
+    <path d="M699 316C780 364 878 335 843 291S779 334 839 331Q900 327 935 241" stroke="#96ffe1" stroke-width="3.5" stroke-dasharray="7 10" stroke-linecap="round" fill="none"/>
+    <g transform="translate(657 283) rotate(8 35 27)">
+      <rect width="70" height="54" rx="10" fill="#103139" stroke="#8ef3d5" stroke-width="2.5"/>
+      <path d="M17 17l11 10-11 10m17 0h17" fill="none" stroke="#9ef9de" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g stroke-linejoin="round">
+      <path d="M813 164L1090 62 928 199Z" fill="url(#wing)"/>
+      <path d="M928 199L1090 62 946 268Z" fill="#157566"/>
+      <path d="M946 268L961 210 999 224Z" fill="#40b798"/>
+      <path d="M961 210L1090 62 1039 245Z" fill="url(#fold)"/>
+      <path d="M813 164L1090 62 1039 245" fill="none" stroke="#defff5" stroke-width="2"/>
+    </g>
+  </g>
+  <g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+    <g transform="translate(64 51) scale(.68)">
+      <rect width="100" height="100" rx="24" fill="#152b34" stroke="#386063" stroke-width="2"/>
+      <path d="M28 34L45 50 28 66M54 66H72" stroke="#66e2c2" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M65 24Q66 35 77 36Q66 37 65 48Q64 37 53 36Q64 35 65 24" fill="#fff"/>
+    </g>
+    <text x="150" y="99" font-size="37" font-weight="700" fill="#f4fffc">随行<tspan dx="15" font-size="32" font-weight="600" fill="#a5d0ce">Suixing</tspan></text>
+    <g font-size="62" font-weight="700"><text x="60" y="211" fill="#f4fffc">随时随地，</text><text x="60" y="292" fill="#f4fffc">与你的<tspan fill="#7ff1d0">工作站</tspan>对话。</text></g>
+    <text x="66" y="370" font-size="21" font-weight="600" letter-spacing="2.4" fill="#b3cecf">ANDROID<tspan dx="18" fill="#6deaCA">+</tspan><tspan dx="18">WINDOWS</tspan><tspan dx="20" fill="#629796">/</tspan><tspan dx="20">SELF-HOSTED</tspan></text>
   </g>
 </svg>

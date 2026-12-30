@@ -41,11 +41,17 @@ public final class Main extends Activity {
  }
  void diagnostics(){
    String msg="缓存："+cacheStat+"\n首屏约："+paintStat+"\n同步："+syncStat+"\n更早记录："+olderStat+
+     "\n图片命中：内存 "+memoryHits+" · 磁盘 "+diskHits+"\n图片请求："+photoRequests+" · 写入失败："+photoWriteErrors+
+     "\n最近读图（不含内存）："+photoStat+
      "\n本次运行断线："+reconnects+" 次\n\n"+(paged?"按轮分页":"兼容模式")+" · 已加载 "+page.rows.size()+" 条，前面还有 "+page.before+" 条\n仅本机内存统计，不记录聊天正文。";
    new AlertDialog.Builder(this).setTitle("读取诊断").setMessage(msg).setPositiveButton("完成",null).show();
  }
  int cacheEpoch,refreshVersion=-1;long pausedAt;
- final HashMap<String,ArrayList<java.lang.ref.WeakReference<ImageView>>> pendingPictures=new HashMap<>();
+ static final ExecutorService photoDisk=Executors.newSingleThreadExecutor();
+ final PhotoQueue<Picture> pictures=new PhotoQueue<>();
+ final android.util.LruCache<String,Long> failedPhotos=new android.util.LruCache<>(32);
+ boolean manualPhotos;
+ Store photoStore;int memoryHits,diskHits,photoRequests,photoWriteErrors;String photoStat="—";
  SharedPreferences prefs; FrameLayout root; LinearLayout shell,panel; Scanner camera;
  boolean dark,alive=true,foreground,online,connecting,ready,busy,sending,loading,fold,failed;
  int bg,ink,dim,sub,tint,blue,line,epoch,version,retry,dirVersion;
@@ -57,7 +63,7 @@ public final class Main extends Activity {
  final ArrayList<String> dirs=new ArrayList<>();final Set<String> collapsed=new HashSet<>();
  final LinkedHashMap<String,Chat> all=new LinkedHashMap<>(); final HashMap<String,String> cursors=new HashMap<>();
  final LinkedHashMap<String,Page> cache=new LinkedHashMap<>(8,.75f,true);
- final android.util.LruCache<String,Bitmap> thumbs=new android.util.LruCache<String,Bitmap>(8192){protected int sizeOf(String k,Bitmap b){return Math.max(1,b.getByteCount()/1024);}};
+ final android.util.LruCache<String,Bitmap> thumbs=new android.util.LruCache<String,Bitmap>((int)Math.min(24576,Math.max(8192,Runtime.getRuntime().maxMemory()/1024/8))){protected int sizeOf(String k,Bitmap b){return Math.max(1,b.getByteCount()/1024);}};
  Page page=new Page();TextView title,status,send,attachment;EditText input;ListView list;Feed feed;LinearLayout drawer; ScrollView folders;
  static class Page{ArrayList<Row> rows=new ArrayList<>();int limit=24,pos=-1,offset,before,savedFirst=-1;boolean loaded,restoring;String revision="";long fetched;String draft="",hint="";String tracking="",queueNote="";boolean newBranch;JSONObject draftImage;int edits;}
  int dp(float n){return Math.round(getResources().getDisplayMetrics().density*n);}
@@ -85,6 +91,7 @@ public final class Main extends Activity {
      w.getInsetsController().setSystemBarsAppearance(dark?0:mask,mask);
    }else w.getDecorView().setSystemUiVisibility(dark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
    reader=new ReaderViews(this);
+   photoStore=Store.pictures(getNoBackupFilesDir(),Vault::cacheKey);
    store=new Store(new File(getNoBackupFilesDir(),"recent-v2"),Vault::cacheKey);
    origin=prefs.getString("origin","");device=prefs.getString("id","");if(device.isEmpty()||!validOrigin(origin))welcome("在电脑运行 node suixing.mjs pair，\n扫描配对码连接你的电脑。",false);else {restoreLast();login();}
  }
@@ -127,8 +134,8 @@ public final class Main extends Activity {
    cancelHandoff();
    clearControl();waitingIds.clear();activeIds.clear();confirmAfterOpen=null;archiving=renaming=false;syncing.clear();stale.clear();collapsed.clear();dirVersion++;
    sending=forking=false;pending=null;sentIds.clear();photoVersion++;photo=null;photoUrl=null;
-   reader.clear();cacheEpoch++;version++;pendingPictures.clear();thumbs.evictAll();cache.clear();all.clear();dirs.clear();cursors.clear();page=new Page();thread=cwd="";name="新对话";
-   prefs.edit().remove("thread").remove("cwd").remove("title").apply();disk.execute(store::clear);
+   reader.clear();cacheEpoch++;version++;pictures.reset(true);failedPhotos.evictAll();thumbs.evictAll();cache.clear();all.clear();dirs.clear();cursors.clear();page=new Page();thread=cwd="";name="新对话";
+   prefs.edit().remove("thread").remove("cwd").remove("title").apply();disk.execute(store::clear);photoDisk.execute(photoStore::clear);
  }
  void stopCamera(){if(camera!=null){camera.close();camera=null;}}
  void welcome(String hint,boolean again){
@@ -138,7 +145,7 @@ public final class Main extends Activity {
    if(again)b.addView(button("重新连接",this::login));
    if(!connecting)b.addView(again?action("重新扫码配对","重新扫码配对",this::scan):button("扫码配对",this::scan));
    if(!connecting&&device.isEmpty())b.addView(action("离线预览排版","离线预览排版",reader::preview));
-   TextView small=text("原生测试版  2.1 Beta 4   ·   Tailscale 私网",12,dim,false);pad(small,0,20);b.addView(small);root.addView(b,-1,-1);
+   TextView small=text("原生测试版  2.1 Beta 5   ·   Tailscale 私网",12,dim,false);pad(small,0,20);b.addView(small);root.addView(b,-1,-1);
  }
  void scan(){
    if(checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA},7);return;}
@@ -160,7 +167,7 @@ public final class Main extends Activity {
  void login(){
    if(!alive||connecting||camera!=null)return;
    if(enroll!=null&&SystemClock.elapsedRealtime()>until){enroll=null;welcome("配对已超时，请重新扫码",false);return;}
-   int e=++epoch;wire.close();online=ready=false;connecting=true;instance="";
+   int e=++epoch;wire.close();pictures.reset(true);online=ready=false;connecting=true;instance="";
    if(shell==null)welcome("正在连接电脑…",false);else {update("正在重连…");drawFolders();}
    String pairing=enroll,id=device,server=origin;
    worker.execute(()->{try{
@@ -175,7 +182,7 @@ public final class Main extends Activity {
    }catch(Exception ex){ui.post(()->lost(e));}});
  }
  void lost(int e){
-   if(epoch!=e||!alive)return;cancelHandoff();handoffEnabled=false;int next=++epoch;reconnects++;cancelOlder();wire.close();online=connecting=ready=loading=false;instance="";version++;pendingPictures.clear();
+   if(epoch!=e||!alive)return;cancelHandoff();handoffEnabled=false;int next=++epoch;reconnects++;cancelOlder();wire.close();online=connecting=ready=loading=false;instance="";version++;pictures.reset(true);if(feed!=null&&page.loaded)feed.notifyDataSetChanged();
    finishStream();if(sending){page.hint=forking?"分支创建结果未知，请先刷新会话列表。":Delivery.UNCERTAIN;stash();}
    pending=null;sending=forking=busy=false;clearControl();waitingIds.clear();activeIds.clear();confirmAfterOpen=null;archiving=renaming=false;syncing.clear();dirVersion++;drawFolders();
    if(shell==null)welcome("未连上电脑，请检查 Tailscale 和电脑服务",true);else update("离线 · 点此重连");
@@ -499,7 +506,7 @@ public final class Main extends Activity {
    cancelHandoff();
    if(!force)hidePanel();
    clearControl();confirmAfterOpen=null;stash();boolean same=thread.equals(c.id)&&cwd.equals(c.cwd)&&force;if(!same&&!thread.isEmpty()&&busy)page.fetched=0;
-   cancelOlder();streaming=null;pendingPictures.clear();refreshVersion=-1;int v=++version;thread=c.id;cwd=c.cwd;name=c.name;instance="";ready=busy=loading=failed=false;photoVersion++;photo=null;photoUrl=null;attachment.setVisibility(View.GONE);
+   cancelOlder();streaming=null;pictures.reset(false);failedPhotos.evictAll();manualPhotos=false;refreshVersion=-1;int v=++version;thread=c.id;cwd=c.cwd;name=c.name;instance="";ready=busy=loading=failed=false;photoVersion++;photo=null;photoUrl=null;attachment.setVisibility(View.GONE);
    if(!same)page=thread.isEmpty()?new Page():cache.get(scope());if(page==null)page=new Page();if(!thread.isEmpty()&&all.containsKey(thread))name=all.get(thread).name;
    if(!thread.isEmpty()){cache.put(scope(),page);trim();prefs.edit().putString("thread",thread).putString("cwd",cwd).putString("title",cut(name,90)).apply();}
    page.tracking=thread.isEmpty()?"":prefs.getString(queueKey(),"");
@@ -507,12 +514,12 @@ public final class Main extends Activity {
    photo=page.draftImage;if(photo!=null){photoUrl="data:image/jpeg;base64,"+str(photo,"data");attachment.setText("已选 1 张图片   ×");attachment.setVisibility(View.VISIBLE);}
    loading=!thread.isEmpty()&&(compact||force||!page.loaded||page.fetched==0||SystemClock.elapsedRealtime()-page.fetched>20000);
    if(!same||openedAt==0)measureOpen(page.loaded);
-   if(same&&feed!=null&&page.loaded)measureFrame();
+   if(same&&feed!=null&&page.loaded){feed.notifyDataSetChanged();measureFrame();}
    if(!same||feed==null)showPage();
    update("正在同步…");restore(page);
    ask(thread.isEmpty()?"session:new":"thread:select",obj("threadId",thread,"cwd",cwd),a->{
-     if(v!=version)return;instance=str(a,"instanceId");if(!a.optBoolean("ok")||instance.isEmpty()||!cwd.equals(str(a,"cwd"))||!thread.equals(str(a,"threadId"))){instance="";loading=false;failed=true;update("打开失败 · 点此重试");return;}
-     ready=true;presence(foreground);watchQueue();if(thread.isEmpty())statusSeen=true;syncNeeds();if(page.newBranch&&loading)startRefresh(v);update(null);if(feed!=null&&page.loaded)feed.notifyDataSetChanged();
+     if(v!=version)return;instance=str(a,"instanceId");if(!a.optBoolean("ok")||instance.isEmpty()||!cwd.equals(str(a,"cwd"))||!thread.equals(str(a,"threadId"))){instance="";loading=false;failed=true;pictures.reset(false);update("打开失败 · 点此重试");if(feed!=null&&page.loaded)feed.notifyDataSetChanged();return;}
+     ready=true;pumpPhotos();presence(foreground);watchQueue();if(thread.isEmpty())statusSeen=true;syncNeeds();if(page.newBranch&&loading)startRefresh(v);update(null);if(feed!=null&&page.loaded)feed.notifyDataSetChanged();
    });
    if(loading&&!page.newBranch){
      // Selection and the local read overlap. Give the encrypted revision a head start, but never block on slow storage.
@@ -918,7 +925,7 @@ public final class Main extends Activity {
    sw.setOnCheckedChangeListener((v,on)->{prefs.edit().putBoolean(key,on).apply();change.accept(on);});
    option(group,label,detail,sw,sw::toggle,false);
  }
- String settingsSummary(){return "2.1 Beta 4  ·  "+(online?"已连接电脑":connecting?"连接中…":"未连接电脑");}
+ String settingsSummary(){return "2.1 Beta 5  ·  "+(online?"已连接电脑":connecting?"连接中…":"未连接电脑");}
  void settings(){
    hidePanel();panel=box(true);panel.setBackgroundColor(bg);panel.setClickable(true);root.addView(panel,-1,-1);
    LinearLayout header=box(false);pad(header,9,6);
@@ -946,9 +953,9 @@ public final class Main extends Activity {
    TextView foot=text("外观跟随系统   ·   本地缓存已加密",12,dim,false);pad(foot,0,22);foot.setGravity(Gravity.CENTER);body.addView(foot,-1,-2);
  }
  void confirmClear(){
-   new AlertDialog.Builder(this).setTitle("清除本地历史缓存？").setMessage("只清理这台手机上的缓存，不删除电脑会话或配对信息。下次打开时会重新读取历史。")
+   new AlertDialog.Builder(this).setTitle("清除本地历史缓存？").setMessage("只清理这台手机上的文字和图片缓存，不删除电脑会话或配对信息。下次打开时会重新读取历史。")
      .setNegativeButton("取消",null).setPositiveButton("清除",(d,k)->{
-       reader.clear();cacheEpoch++;pendingPictures.clear();disk.execute(store::clear);thumbs.evictAll();cache.clear();
+       reader.clear();cacheEpoch++;pictures.reset(false);failedPhotos.evictAll();manualPhotos=true;disk.execute(store::clear);photoDisk.execute(photoStore::clear);thumbs.evictAll();cache.clear();
        if(!thread.isEmpty())cache.put(scope(),page);if(feed!=null)feed.notifyDataSetChanged();toast("已清除本地缓存，当前页面仍保留");
      }).show();
  }
@@ -1025,54 +1032,120 @@ public final class Main extends Activity {
    LinearLayout.LayoutParams frameLp=lp(-2,-2,0);frameLp.gravity=Gravity.CENTER_HORIZONTAL;outer.addView(frame,frameLp);
    TextView label=text("图片加载中…",13,dim,false);label.setGravity(Gravity.CENTER);frame.addView(label,-1,-1);
    ImageView im=new ImageView(this);im.setContentDescription("查看图片");im.setScaleType(ImageView.ScaleType.FIT_CENTER);frame.addView(im,-1,-1);im.setTag(label);
-   // A transient measurement of the top of the list must not queue megabytes
-   // of photos before the last answer is anchored and visible.
-   int photoPage=version;im.postDelayed(()->{
-     if(alive&&version==photoPage&&im.isAttachedToWindow())loadPhoto(im,row);
-     else if(alive&&version==photoPage){label.setText("点按加载图片");im.setOnClickListener(v->{if(version==photoPage)loadPhoto(im,row);});}
-   },160);
- }
- void loadPhoto(ImageView im,Row row){
-   boolean remote=reference(row.text);String key=scope()+"\0img:"+(remote?row.text:Integer.toHexString(System.identityHashCode(row)));
-   TextView label=(TextView)im.getTag();label.setText("图片加载中…");im.setOnClickListener(null);
-   Bitmap cached=thumbs.get(key);if(cached!=null){displayPhoto(im,row,cached);return;}
-   ArrayList<java.lang.ref.WeakReference<ImageView>> views=pendingPictures.get(key);
-   if(views!=null){views.add(new java.lang.ref.WeakReference<>(im));return;}
-   views=new ArrayList<>();views.add(new java.lang.ref.WeakReference<>(im));pendingPictures.put(key,views);
+   // Rebinding a visible image during streaming should not flash a placeholder.
+   String key=photoKey(row);Bitmap cached=thumbs.get(key);
+   if(cached!=null){memoryHits++;displayPhoto(im,cached);return;}
+   Long retryAfter=failedPhotos.get(key);
+   if(manualPhotos||retryAfter!=null&&clock()<retryAfter){
+     label.setText(manualPhotos?"点按加载图片":"图片未加载 · 点此重试");im.setOnClickListener(v->loadPhoto(im,row));return;
+   }
+   // Join immediately so an in-flight result cannot miss a freshly rebound view.
+   Picture pending=pictures.get(key);if(pending!=null){pending.watch(im);return;}
    int v=version,g=cacheEpoch;
-   if(!remote){decodePhoto(key,row,row.text,v,g,false);return;}
-   disk.execute(()->{String url=store.get(key);ui.post(()->{
-     if(!alive||version!=v||g!=cacheEpoch||shell==null)return;
-     if(url!=null){decodePhoto(key,row,url,v,g,false);return;}
-     if(!ready||!online||!compact){finishPhoto(key,row,null,v);return;}
-     String id=thread;
-     wire.ask("pocket:history",obj("cwd",cwd,"threadId",id,"image",row.text),18000,a->ui.post(()->{
-       if(!alive||version!=v||g!=cacheEpoch||shell==null)return;
-       String data=str(a,"url");
-       if(!a.optBoolean("ok")||!str(a,"threadId").equals(id)||!row.text.equals(str(a,"image"))||data.length()>8388608||!data.startsWith("data:image/")){finishPhoto(key,row,null,v);return;}
-       decodePhoto(key,row,data,v,g,true);
-     }));
-   });});
- }
- void decodePhoto(String key,Row row,String data,int v,int gen,boolean save){
-   worker.execute(()->{
-     try{
-       byte[] raw=Base64.decode(data.substring(data.indexOf(',')+1),Base64.DEFAULT);Bitmap pic=decode(raw,1700);
-       ui.post(()->{if(alive&&version==v&&gen==cacheEpoch){
-         if(save)disk.execute(()->{try{store.put(key,data);}catch(Exception ignored){}});
-         thumbs.put(key,pic);finishPhoto(key,row,pic,v);
-       }});
-     }catch(Exception|OutOfMemoryError bad){ui.post(()->finishPhoto(key,row,null,v));}
+   // Only delay misses. Ignore transient rows measured while anchoring the list.
+   im.postOnAnimation(()->{
+     if(alive&&v==version&&g==cacheEpoch&&im.isAttachedToWindow())loadPhoto(im,row);
    });
  }
- void finishPhoto(String key,Row row,Bitmap pic,int v){
-   if(!alive||v!=version)return;ArrayList<java.lang.ref.WeakReference<ImageView>> views=pendingPictures.remove(key);if(views==null)return;
-   for(java.lang.ref.WeakReference<ImageView> ref:views){ImageView im=ref.get();if(im!=null)displayPhoto(im,row,pic);}
+ String photoKey(Row row){
+   return scope()+"\0img:"+(reference(row.text)?row.text:"inline:"+System.identityHashCode(row));
  }
- void displayPhoto(ImageView im,Row row,Bitmap pic){
-   TextView label=(TextView)im.getTag();
-   if(pic==null){label.setText(!online?"离线 · 图片尚未缓存":"图片未加载 · 点此重试");im.setOnClickListener(v->loadPhoto(im,row));return;}
-   keepEnd(im);label.setVisibility(View.GONE);im.setImageBitmap(pic);im.requestLayout();im.setOnClickListener(v->zoom(pic));
+ static final class Picture {
+   final String key;final Row row;final long started=clock();int attempts;
+   final ArrayList<java.lang.ref.WeakReference<ImageView>> views=new ArrayList<>();
+   Picture(String key,Row row){this.key=key;this.row=row;}
+   void watch(ImageView im){
+     views.removeIf(ref->ref.get()==null);views.add(new java.lang.ref.WeakReference<>(im));
+   }
+   boolean visible(){
+     for(java.lang.ref.WeakReference<ImageView> ref:views){ImageView im=ref.get();if(im!=null&&im.isAttachedToWindow())return true;}
+     return false;
+   }
+ }
+ boolean current(Picture job){return alive&&shell!=null&&pictures.get(job.key)==job;}
+ void loadPhoto(ImageView im,Row row){
+   String key=photoKey(row);Bitmap cached=thumbs.get(key);
+   if(cached!=null){memoryHits++;displayPhoto(im,cached);return;}
+   failedPhotos.remove(key);TextView label=(TextView)im.getTag();label.setText("图片加载中…");im.setOnClickListener(null);
+   Picture pending=pictures.get(key);if(pending!=null){pending.watch(im);return;}
+   Picture job=new Picture(key,row);job.watch(im);pictures.add(key,job);
+   if(!reference(row.text)){decodePhoto(job,row.text,false);return;}
+   photoDisk.execute(()->{
+     try{
+       byte[] raw=photoStore.getBytes(key);
+       if(raw!=null){
+         Bitmap pic=decode(raw,1700);ui.post(()->finishPhoto(job,pic,"磁盘"));return;
+       }
+       // Beta 4 stored data URLs alongside text. Promote only after successful decode.
+       String legacy=store.get(key);
+       if(legacy!=null){decodeData(job,legacy,true,"旧缓存");return;}
+     }catch(Exception|OutOfMemoryError bad){/* A corrupt entry is a miss, not a permanent failure. */}
+     ui.post(()->queuePhoto(job));
+   });
+ }
+ void queuePhoto(Picture job){
+   if(!current(job))return;
+   if(!online||!compact||(!ready&&failed)){finishPhoto(job,null,!online?"离线 · 图片尚未缓存":"会话未就绪 · 点此重试");return;}
+   pictures.enqueue(job);pumpPhotos();
+ }
+ void pumpPhotos(){
+   if(!alive||!online||!ready)return;
+   Picture next;
+   while((next=pictures.next())!=null){
+     final Picture job=next;
+     if(!current(job)||!job.visible()){pictures.finish(job.key,job);continue;}
+     String id=thread,ref=job.row.text;job.attempts++;photoRequests++;
+     wire.ask("pocket:history",obj("cwd",cwd,"threadId",id,"image",ref),25000,a->ui.post(()->{
+       if(!current(job)){pictures.release(job);pumpPhotos();return;}
+       if(!a.optBoolean("ok")){
+         boolean timeout=a.optBoolean("ackTimeout");
+         if(job.attempts==1&&job.visible()&&(timeout||"history unavailable".equals(str(a,"error")))){
+           pictures.release(job);ui.postDelayed(()->queuePhoto(job),800);pumpPhotos();return;
+         }
+         finishPhoto(job,null,timeout?"图片请求超时 · 点此重试":"电脑未返回图片 · 可点顶部刷新会话");return;
+       }
+       String data=str(a,"url");
+       if(!str(a,"threadId").equals(id)||!ref.equals(str(a,"image"))||data.length()>8*1024*1024+32||!data.startsWith("data:image/")){
+         finishPhoto(job,null,"图片数据无效 · 点此重试");return;
+       }
+       decodePhoto(job,data,true);
+     }));
+   }
+ }
+ void decodePhoto(Picture job,String data,boolean remote){
+   photoDisk.execute(()->{
+     try{decodeData(job,data,remote,remote?"电脑":"消息内嵌");}
+     catch(Exception|OutOfMemoryError bad){ui.post(()->finishPhoto(job,null,"图片解码失败 · 点此重试"));}
+   });
+ }
+ void decodeData(Picture job,String data,boolean save,String source)throws IOException{
+   byte[] raw=Base64.decode(data.substring(data.indexOf(',')+1),Base64.DEFAULT);
+   Bitmap pic=decode(raw,1700);
+   ui.post(()->{
+     // A clear/re-pair invalidates the job before it can schedule a late write.
+     if(!current(job)){pictures.release(job);pumpPhotos();return;}
+     if(save)photoDisk.execute(()->{
+       try{photoStore.putBytes(job.key,raw);}catch(Exception|OutOfMemoryError bad){ui.post(()->{if(alive)photoWriteErrors++;});}
+     });
+     finishPhoto(job,pic,source);
+   });
+ }
+ void finishPhoto(Picture job,Bitmap pic,String status){
+   boolean accept=current(job);pictures.finish(job.key,job);
+   if(accept){
+     if(pic==null&&ready&&online)failedPhotos.put(job.key,clock()+12000);
+     photoStat=status+" · "+(clock()-job.started)+" ms";
+     if(pic!=null){thumbs.put(job.key,pic);if(status.equals("磁盘")||status.equals("旧缓存"))diskHits++;}
+     for(java.lang.ref.WeakReference<ImageView> ref:job.views){
+       ImageView im=ref.get();if(im==null||!im.isAttachedToWindow())continue;
+       if(pic!=null)displayPhoto(im,pic);
+       else{((TextView)im.getTag()).setText(status);im.setOnClickListener(v->loadPhoto(im,job.row));}
+     }
+   }
+   pumpPhotos();
+ }
+ void displayPhoto(ImageView im,Bitmap pic){
+   keepEnd(im);((TextView)im.getTag()).setVisibility(View.GONE);im.setImageBitmap(pic);im.setOnClickListener(v->zoom(pic));
  }
  static Bitmap decode(byte[] bytes,int max)throws IOException{
    BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,o);if(o.outWidth<=0||o.outHeight<=0||o.outHeight>50000||o.outWidth>50000)throw new IOException();o.inSampleSize=1;
@@ -1099,5 +1172,5 @@ public final class Main extends Activity {
  protected void onStop(){presence(false);super.onStop();}
  protected void onPause(){if("acquire".equals(moving))abortProbe("已取消检查，草稿未发送");else if(moving.isEmpty())handoffTicket++;pausedAt=SystemClock.elapsedRealtime();foreground=false;if(camera!=null)welcome("请重新扫码",false);super.onPause();}
  public void onBackPressed(){if(panel!=null)hidePanel();else if(camera!=null)welcome("准备配对",false);else moveTaskToBack(true);}
- protected void onDestroy(){alive=false;clearControl();reader.clear();epoch++;stopCamera();wire.close();worker.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
+ protected void onDestroy(){alive=false;pictures.reset(true);clearControl();reader.clear();epoch++;stopCamera();wire.close();worker.shutdownNow();ui.removeCallbacksAndMessages(null);super.onDestroy();}
 }

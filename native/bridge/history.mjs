@@ -214,10 +214,22 @@ export function createHistory(home=process.env.CODEX_HOME||path.join(homedir(),'
      const row=resolve(home,id);check(row&&equal(row.cwd,cwd));const key=id+'\0'+cwd;
      let entry=cache.get(key);const files=await segments(home,id,cwd,row.rollout_path,resolve);
      const stamp=sha(JSON.stringify(files));
-     if(!entry||entry.stamp!==stamp||Date.now()-entry.when>60000){
+     // An image fetch still validates the session snapshot and the source file.
+     // The 60 s metadata refresh is for history, not for re-reading the same bytes.
+     if(!entry||entry.stamp!==stamp||(image===undefined&&Date.now()-entry.when>60000)){
        entry=await load(key,stamp,files,cwd);
      }
-     if(image!==undefined){check(typeof image==='string'&&entry.images.has(image));return {threadId:id,image,url:await readPicture(cwd,entry.images.get(image))}}
+     if(image!==undefined){
+       check(typeof image==='string'&&entry.images.has(image));
+       const source=entry.images.get(image);
+       try{return {threadId:id,image,url:await readPicture(cwd,source)}}
+       catch(err){
+         // A regenerated preview needs a fresh row key on the next history sync.
+         // Never serve a replacement file under an obsolete reference.
+         if(cache.get(key)===entry&&typeof source!=='string')cache.delete(key);
+         throw err;
+       }
+     }
      if(paged===true){
        const result=windowOf(entry,id,revision,before,known);
        if(before===undefined&&typeof checkId==='string'&&uuid.test(checkId)&&entry.receipts.has(checkId)){

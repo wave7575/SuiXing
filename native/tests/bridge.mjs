@@ -108,6 +108,15 @@ try {
  attach(socket,(_,event,fn)=>{handle=fn},[cwd],()=>({sessionId:big,cwd}),bigHistory);
  const bounded=await ask(bigReq);assert.equal(bounded.ok,false);assert.equal(bounded.standardRequired,false);
  console.log('PASS: >64 MiB paged sync, concurrent reads, UTF-8 boundary, partial tail, delta and bounded refusal');
+ // Replacing a README preview must never return the new file under an old image key.
+ const original=images[1][1];await fs.appendFile(preview,Buffer.from([0]));
+ await assert.rejects(history({...req,image:original}));
+ const refreshed=await history({threadId:id,cwd});
+ const changedKey=refreshed.rows.filter(r=>r[0]===4)[1][1];assert.notEqual(changedKey,original);
+ assert.equal((await history({...req,image:images[0][1]})).url,url);
+ assert.notEqual((await history({...req,image:changedKey})).url,url);
+ await fs.unlink(preview);await assert.rejects(history({...req,image:changedKey}));
+ console.log('PASS: replaced and deleted workspace previews, stable inline image key');
  await fs.appendFile(head,line('event_msg',{type:'thread_rolled_back'}));
  attach(socket,(_,event,fn)=>{handle=fn},[cwd],()=>({sessionId:id,cwd}),history);
  assert.equal((await ask(req)).standardRequired,true);assert.equal((await ask({...req,cwd:home})).standardRequired,false);
