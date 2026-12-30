@@ -1,0 +1,6 @@
+Codex 随行 2.1 · Android native beta
+ZXing Core 3.5.3 (ZXing authors), OkHttp 3.14.9 and Okio 1.17.2 (Square, Inc.): Apache License 2.0, see LICENSE-ZXing.txt.
+Socket.IO Client Java 2.1.2 and Engine.IO Client Java 2.1.0: see bundled MIT licenses.
+CommonMark Java 0.22.0 + GFM Tables (Atlassian and contributors): BSD-2-Clause, see LICENSE-commonmark*.txt.
+JLaTeXMath Android 0.2.0 (Dimitry Ivanov and JLaTeXMath contributors): GPL v2; see GPL-2.0.txt, LICENSE-jlatexmath.txt, bundled sources and fonts/licences.
+https://repo.maven.apache.org/maven2/ru/noties/jlatexmath-android/0.2.0/
