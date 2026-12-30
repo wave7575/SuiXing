@@ -6,7 +6,7 @@
 
 例如，电脑还在跑一个项目，你想在路上看进度、读上一轮的表格，或接着追问一句。随行通过你的私网连接电脑，手机端不需要填写模型 API Key。电脑仍负责运行任务，模型请求继续使用电脑上的配置。
 
-**2.1-beta4 · 非官方个人项目。** 不是独立的 ChatGPT 客户端，也不是公共聊天服务。电脑关机或网关退出时，无法提交新消息。项目与 OpenAI、Tailscale 无隶属关系。发布及再分发前请先看[许可说明](THIRD_PARTY_NOTICES.md)。
+**2.1-beta4 · 非官方个人项目，与 OpenAI、Tailscale 无隶属关系。** 不是独立的 ChatGPT 客户端，也不是公共聊天服务。电脑关机或网关退出时，无法提交新消息。目前提供源码和本地调试构建说明，不提供正式 APK。
 
 [只看排版](#preview) · [连接电脑](#connect) · [排队与撤销](#queue) · [常见问题](#faq) · [安全说明](SECURITY.md)
 
@@ -17,13 +17,11 @@
 - **继续处理任务**：可新建对话、创建独立分支、重命名、归档和恢复。归档不是永久删除。
 - **原会话接续（实验）**：支持的版本可以尝试接续空闲会话；电脑占用时可在单独授权后提交纯文字队列，不模拟键鼠输入。
 
-```mermaid
-flowchart LR
-  A[Android 随行] <-->|HTTPS / WebSocket| T[Tailscale Serve]
-  T <-->|127.0.0.1:32190| B[Windows 随行网关]
-  B <-->|stdio| C[本机 Codex app-server]
-  B -->|只读历史投影| D[会话索引与记录]
-```
+### 手机怎么连接电脑？
+
+![随行连接图：Android 客户端通过私网 HTTPS 和 WebSocket 连接 Tailscale Serve，转发到 Windows 本地网关。网关通过 stdio 调用 Codex app-server，并只读访问会话索引与记录。](docs/architecture.svg)
+
+手机只需配对，不用远程操作桌面。**读取历史**和**发送任务**是两条不同的路径：前者只读，后者可以在电脑上执行操作。请只批准自己的设备。
 
 <a id="preview"></a>
 ## 从源码构建，先离线试用
@@ -138,4 +136,10 @@ node suixing.mjs devices
 - `codex-mobile`：保留上游授权的网关运行时子集；不包含它的开发脚本和完整前端。请使用本仓库根目录脚本，不要直接运行上游 `npm start`。
 - [发布检查表](docs/RELEASE.md) · [安全与隐私](SECURITY.md) · [第三方组件和许可状态](THIRD_PARTY_NOTICES.md)
 
-本仓库尚未为原创部分选定开源许可证。第三方代码各自的授权保持不变。请勿将调试 APK 上传为正式发行包。
+## 授权与声明
+
+随行的原创代码、文档和图形采用 [MIT 许可证](LICENSE)。感谢 [Ike-li/codex-mobile](https://github.com/Ike-li/codex-mobile) 提供网关基础。第三方代码、组件和字体保留各自许可，**不能把整个 APK 当作纯 MIT 软件分发**。详见[第三方说明](THIRD_PARTY_NOTICES.md)。
+
+随行是独立开发的非官方项目，与 OpenAI、Tailscale 无隶属关系，未获两家公司赞助或背书。文中的产品名称和商标归各自权利人所有，仅用于说明兼容性和配置方法。
+
+随行不提供模型服务、API 密钥或私网服务。请自行配置相关服务，遵守各自的使用条款，并留意实际使用产生的费用。

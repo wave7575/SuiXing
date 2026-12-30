@@ -24,6 +24,9 @@ $assets=@('GPL-2.0.txt','LICENSE-ZXing.txt','LICENSE-commonmark-tables.txt','LIC
   'LICENSE-engine.io-client-java.txt','LICENSE-jlatexmath.txt','LICENSE-socket.io-client-java.txt','NOTICE.txt') |
   ForEach-Object { Get-Item -LiteralPath "assets/$_" }
 $libs=@()
+# Keep third-party resources out of the source tree. Only use the pinned AAR.
+$mathXml="$build\math\values\values.xml"
+[void](New-Item -ItemType Directory -Force "$build/math/values")
 foreach ($path in $lock.Keys) {
   $name=Split-Path $path -Leaf
   if ($name -like 'json-*.jar') {continue}
@@ -42,6 +45,10 @@ foreach ($path in $lock.Keys) {
     try {
       foreach ($entry in $aar.Entries) {
         if (!$entry.Name) {continue}
+        if ($entry.FullName -eq 'res/values/values.xml') {
+          [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,$mathXml)
+          continue
+        }
         if ($entry.FullName -eq 'classes.jar') { $local=$jar }
         elseif ($entry.FullName.StartsWith('assets/org/')) {
           $local=Get-Item -LiteralPath $entry.FullName
@@ -57,12 +64,18 @@ foreach ($path in $lock.Keys) {
 $cp=$libs -join ';'
 New-Item -ItemType Directory -Path "$build\gen","$build\classes","$build\dex" | Out-Null
 Run "$bt\aapt2.exe" compile --dir res -o "$build\res.zip"
-Run "$bt\aapt2.exe" link -I $lib --manifest AndroidManifest.xml --java "$build\gen" --extra-packages ru.noties.jlatexmath.android -o "$build\raw.apk" "$build\res.zip"
+# aapt2 on Windows cannot always enumerate absolute paths with non-ASCII parents.
+Push-Location $build
+try { Run "$bt\aapt2.exe" compile --dir math -o math.zip } finally { Pop-Location }
+Run "$bt\aapt2.exe" link -I $lib --manifest AndroidManifest.xml --java "$build\gen" --extra-packages ru.noties.jlatexmath.android -o "$build\raw.apk" "$build\res.zip" "$build\math.zip"
 $sources=@((Get-ChildItem -Recurse src,"$build\gen" -Filter '*.java').FullName)
 Run "$j\javac.exe" "-J-Djava.io.tmpdir=$env:TEMP" "-J-Duser.language=en" -encoding UTF-8 -source 8 -target 8 -bootclasspath "$bt\core-lambda-stubs.jar;$lib" -classpath $cp -d "$build\classes" @sources
 [IO.Compression.ZipFile]::CreateFromDirectory("$build\classes","$build\app.jar")
 Run "$j\java.exe" "-Djava.io.tmpdir=$env:TEMP" -cp "$bt\lib\d8.jar" com.android.tools.r8.D8 --release --lib $lib --min-api 26 --output "$build\dex" "$build\app.jar" @libs
-$zip=[IO.Compression.ZipFile]::Open("$build\raw.apk",'Update');try{[void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$build\dex\classes.dex",'classes.dex')
+$license=Get-Item -LiteralPath "$PSScriptRoot/LICENSE"
+$zip=[IO.Compression.ZipFile]::Open("$build\raw.apk",'Update');try{
+ [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$license.FullName,'assets/LICENSE-Suixing.txt')
+ [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,"$build\dex\classes.dex",'classes.dex')
  # Windows aapt2 can store nested -A paths using backslashes. Emit canonical ZIP names.
  foreach($asset in $assets){
    $name=$asset.FullName.Substring($root.Length+1).Replace('\','/')
@@ -96,6 +109,7 @@ try {
    $entry=$package.GetEntry($name)
    if(!$entry -or $entry.Length -ne $asset.Length){throw "Bad packaged asset: $name"}
  }
+ if($package.GetEntry('assets/LICENSE-Suixing.txt').Length -ne $license.Length){throw 'Missing Suixing license'}
  if(!$package.GetEntry('org/commonmark/internal/util/entities.properties')){throw 'Missing CommonMark entity table'}
 }finally{$package.Dispose()}
 Copy-Item -LiteralPath "$build\signed.apk" -Destination $out -Force

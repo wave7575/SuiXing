@@ -1,6 +1,6 @@
 # 第三方组件与授权状态
 
-**原创部分尚未指定开源许可证。** 本文件记录来源，不授予额外权限。不要把上游的 MIT 声明当成本仓库整体许可。正式公开源码或分发 Android 包之前，应由维护者确认原创部分的授权方式、各组件兼容性及源码提供义务。
+根目录 [MIT 许可证](LICENSE) 只适用于随行原创代码、文档和图形。第三方内容（包括引用的代码、许可文本及构建时下载的依赖）不因放在本仓库或随行 APK 内而改用该许可。本文件是来源记录，不是整个 APK 的分发许可。
 
 ## Windows 网关
 
@@ -19,8 +19,15 @@ npm 间接依赖的精确版本和分发包完整性信息见 [package-lock.json
 | Socket.IO / Engine.IO Java | 2.1.2 / 2.1.0 | 实时通信，MIT |
 | CommonMark Java / GFM Tables | 0.22.0 | 文本与表格，BSD-2-Clause |
 | JLaTeXMath Android | 0.2.0 | 公式，[上游包](https://repo.maven.apache.org/maven2/ru/noties/jlatexmath-android/0.2.0/)；见下文 |
-| org.json:json | 20240303 | 仅 JVM 测试使用，不进入 APK；以对应版本源包许可为准 |
+| org.json:json | 20240303 | 仅 JVM 测试使用，不进入 APK；该版本 JAR 内的 POM 标注 Public Domain |
 
-`native/res/values/math.xml` 来自该版本 JLaTeXMath Android AAR。其[部分源文件声明](native/assets/LICENSE-jlatexmath.txt)为 GPL 第 2 版或更高版本；保留 [GPL 第 2 版文本](native/assets/GPL-2.0.txt)。脚本会将该组件源代码压缩包和字体相关许可（包括 Knuth、dsrom、OFL 文本）放入本地调试 APK。**这不表示已经完成整个组合应用的许可审查或完整对应源码交付。** 发布前需核对整个库及所用字体的逐项条款、组合许可、完整构建源码和通知文件；不要只给原创代码套用宽松许可后直接发布二进制。
+### 公式渲染和字体：源码与安装包的区别
+
+- **源码树**：当前构建从锁定的 AAR 中读取 `res/values/values.xml`，仅在构建目录编译，不再将该资源复制到源码树。早期提交中的 `native/res/values/math.xml` 是同一份上游资源，不属于随行原创部分。
+- **库的许可**：[0.2.0 的 POM](https://repo.maven.apache.org/maven2/ru/noties/jlatexmath-android/0.2.0/jlatexmath-android-0.2.0.pom) 标注 GPL 第 2 版。[TeXFormula.java 的文件头](native/assets/LICENSE-jlatexmath.txt) 标有 GPL 第 2 版或更高版本，并对独立模块提供链接例外；同一源码包的 `greek/GreekRegistration.java` 未列出该例外。不要推定例外覆盖整个库，也不要仅凭单个文件推定整个应用的许可。
+- **本地调试包**：包含[GPL 第 2 版文本](native/assets/GPL-2.0.txt)、锁定的库源码压缩包和 AAR 的字体许可目录（Knuth、dsrom、OFL）。这不等于已经提供完整对应源码。AAR 中的 30 个 TTF 文件包含不同来源的版权信息，例如 BaKoMa 和 AMS；随包的三份许可文本不足以逐一确认所有字体的再分发条件。
+- **发布 APK 前**：核对链接例外范围、依赖间许可兼容性、各字体的授权及保留名称，整理所需通知、与发行版本匹配的完整对应源码及构建脚本。无法确认的部分应先取得授权或替换。不要上传本地调试包。
+
+### 外部工具和服务
 
 Codex、Tailscale、JDK 和 Android SDK 由使用者自行安装，不随本仓库分发。项目名称仅用于描述互操作用途，不代表官方认可。

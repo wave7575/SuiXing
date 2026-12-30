@@ -134,7 +134,7 @@ public final class Main extends Activity {
  void welcome(String hint,boolean again){
    stopCamera();secure(true);root.removeAllViews();shell=null;panel=null;settingsStatus=null;drawer=null;list=null;input=null;status=null;feed=null;
    LinearLayout b=box(true);b.setGravity(Gravity.CENTER);pad(b,20,15);ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.mark);b.addView(icon,dp(74),dp(74));
-   TextView head=text("Codex 随行",25,ink,true);pad(head,0,14);b.addView(head);TextView m=text(hint,15,dim,false);m.setGravity(Gravity.CENTER);m.setLineSpacing(dp(4),1);pad(m,0,18);b.addView(m);
+   TextView head=text("随行 · Suixing",25,ink,true);pad(head,0,14);b.addView(head);TextView m=text(hint,15,dim,false);m.setGravity(Gravity.CENTER);m.setLineSpacing(dp(4),1);pad(m,0,18);b.addView(m);
    if(again)b.addView(button("重新连接",this::login));
    if(!connecting)b.addView(again?action("重新扫码配对","重新扫码配对",this::scan):button("扫码配对",this::scan));
    if(!connecting&&device.isEmpty())b.addView(action("离线预览排版","离线预览排版",reader::preview));
@@ -927,7 +927,7 @@ public final class Main extends Activity {
    ScrollView scroller=new ScrollView(this);LinearLayout body=box(true);pad(body,16,5);scroller.addView(body,-1,-2);panel.addView(scroller,lp(-1,0,1));
    LinearLayout hero=box(false);hero.setBackground(shape(tint,19));pad(hero,16,16);
    ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.mark);hero.addView(mark,dp(44),dp(44));
-   LinearLayout brand=box(true);pad(brand,13,0);brand.addView(text("Codex 随行",18,ink,true));
+   LinearLayout brand=box(true);pad(brand,13,0);brand.addView(text("随行 · Suixing",18,ink,true));
    settingsStatus=text(settingsSummary(),13,blue,false);settingsStatus.setPadding(0,dp(4),0,0);brand.addView(settingsStatus);
    hero.addView(brand,lp(0,-2,1));body.addView(hero,-1,-2);
    LinearLayout route=group(body,"消息发送");
